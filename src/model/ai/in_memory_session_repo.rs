@@ -19,7 +19,7 @@ impl SessionRepository for InMemorySessionRepository {
     async fn get(&self, session_id: &SessionId) -> Result<Option<ChatSession>> {
         let session_storage = self.session_storage.read().await;
         let maybe_session = session_storage.get(session_id);
-        Ok(maybe_session.map(|session| session.clone()))
+        Ok(maybe_session.cloned())
     }
 
     async fn save(&self, session_id: &SessionId, chat_session: ChatSession) -> Result<ChatSession> {

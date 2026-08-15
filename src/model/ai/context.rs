@@ -19,7 +19,7 @@ pub struct ChatMessage {
 
 impl ChatMessage {
     pub fn new(role: Role, content: String) -> Self {
-        return Self { role, content };
+        Self { role, content }
     }
 }
 

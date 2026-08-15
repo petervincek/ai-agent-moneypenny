@@ -192,7 +192,7 @@ where
             current_page: AppPage::Chat,
             is_notification_panel_visible: true,
             app_version_label: display_app_version(),
-            chat_state: chat_state,
+            chat_state,
             help_state: HelpState::default(),
             notification_panel,
         })

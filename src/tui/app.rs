@@ -43,7 +43,7 @@ pub struct AiAgentApp {
 
 impl AiAgentApp {
     /// creates the main application instance
-    pub async fn new(app_config: Arc<Mutex<AppConfig>>, config_dir: PathBuf) -> Result<Self> {
+    pub async fn new(_app_config: Arc<Mutex<AppConfig>>, _config_dir: PathBuf) -> Result<Self> {
         let session_repository = Arc::new(InMemorySessionRepository::default());
         let session_manager = Arc::new(SessionManager::new(session_repository));
         let client = ollama::Client::builder().api_key(Nothing).build()?;

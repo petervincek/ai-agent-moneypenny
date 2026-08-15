@@ -15,7 +15,7 @@ fn wrapped_line_count(line: &str, width: usize) -> u16 {
     }
 
     let line_width = line.width();
-    let count = (line_width + width - 1) / width;
+    let count = line_width.div_ceil(width);
     count.max(1).try_into().unwrap_or(u16::MAX)
 }
 
@@ -32,6 +32,7 @@ use crate::model::ai::context::{ChatMessage, Role};
 
 /// `ChatPanelState` represents the state of stateful widget for maintaining the chat/conversation with the AI agent
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Default)]
 pub enum ScrollStrategy {
     /// Always align the visible window to the bottom of the full text.
     Bottom,
@@ -39,16 +40,12 @@ pub enum ScrollStrategy {
     LastMessageStart,
     /// Scroll to the last message's start unless the message is shorter than
     /// the visible window, in which case fall back to the bottom.
+    #[default]
     LastMessageStartWithBottomFallback,
     /// Do not change the scroll offset automatically.
     Disabled,
 }
 
-impl Default for ScrollStrategy {
-    fn default() -> Self {
-        ScrollStrategy::LastMessageStartWithBottomFallback
-    }
-}
 
 pub struct ChatPanelState {
     pub chat_messages: Vec<ChatMessage>,
@@ -56,6 +53,12 @@ pub struct ChatPanelState {
     pub auto_scroll: bool,
     pub scroll_strategy: ScrollStrategy,
     pub focused: bool,
+}
+
+impl Default for ChatPanelState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ChatPanelState {
@@ -111,6 +114,12 @@ impl ChatPanelState {
 }
 
 pub struct ChatPanel {}
+
+impl Default for ChatPanel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl ChatPanel {
     pub fn new() -> Self {

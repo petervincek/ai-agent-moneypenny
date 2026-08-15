@@ -83,6 +83,12 @@ pub struct Chat<C, R> {
     _marker: PhantomData<(C, R)>,
 }
 
+impl<C, R> Default for Chat<C, R> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<C, R> Chat<C, R> {
     pub fn new() -> Self {
         Self {

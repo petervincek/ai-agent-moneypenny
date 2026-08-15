@@ -50,9 +50,9 @@ impl From<ChatSession> for RigChatSession {
     }
 }
 
-impl Into<ChatSession> for RigChatSession {
-    fn into(self) -> ChatSession {
-        let history: Vec<ChatMessage> = self
+impl From<RigChatSession> for ChatSession {
+    fn from(val: RigChatSession) -> Self {
+        let history: Vec<ChatMessage> = val
             .history
             .into_iter()
             .map(|message| match message {

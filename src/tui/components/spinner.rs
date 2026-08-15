@@ -7,6 +7,12 @@ pub struct SpinnerState {
     frame: usize,
 }
 
+impl Default for SpinnerState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SpinnerState {
     pub fn new() -> Self {
         Self {
@@ -35,6 +41,12 @@ impl SpinnerState {
 
 #[derive(Debug)]
 pub struct Spinner {}
+
+impl Default for Spinner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Spinner {
     pub fn new() -> Self {
@@ -72,7 +84,7 @@ impl StatefulWidget for Spinner {
                 }
             } else {
                 0
-            } as usize;
+            };
 
             let mut track = String::with_capacity(track_width);
             for idx in 0..track_width {
