@@ -248,8 +248,8 @@ HELP
 │                                      │
 └──────────────────────────────────────┘
 ┌ Navigation Helper ───────────────────┐
-│ Ctrl+Enter: Submit | Alt+Shift+←:    │
-│Move left                             │
+│ Ctrl+Enter: Submit                   │
+│ Alt+Shift+←: Move left               │
 └──────────────────────────────────────┘";
 
         assert_rendered_output(&rendered, expected_output);
