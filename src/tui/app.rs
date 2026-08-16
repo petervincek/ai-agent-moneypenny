@@ -5,13 +5,15 @@ use std::{
 
 use anyhow::{Result, anyhow};
 use ratatui::{Frame, Terminal, backend::Backend};
+use serde_json::json;
 
 use crate::{
     core::config::AppConfig,
     model::ai::{
         in_memory_session_repo::InMemorySessionRepository, session_manager::SessionManager,
     },
-    service::ai_service::AgentService,
+    service::ai_service::{AgentService, Tool},
+    tool::random::Random,
     tui::handler::{AppExit, Handler},
 };
 use rig_core::{
@@ -47,8 +49,25 @@ impl AiAgentApp {
         let session_repository = Arc::new(InMemorySessionRepository::default());
         let session_manager = Arc::new(SessionManager::new(session_repository));
         let client = ollama::Client::builder().api_key(Nothing).build()?;
-        let agent = client.completion_model("llama3");
-        let agent_service = Arc::new(AgentService::new(agent, session_manager));
+        let agent = client.completion_model("mistral");
+
+        let mut agent_service_with_tools = AgentService::new(agent, session_manager);
+        let random_tool = Tool::new(
+            String::from("random_tool"),
+            Box::new(Random::new()),
+            String::from(
+                "Random tool provided the feature to generate random integer value based on provided upper bound",
+            ),
+            json!({
+                "type": "object",
+                "properties": {
+                    "upper_bound": {"type": "number", "description": "Upper bound (upper limit) for random generation of integer value"}
+                },
+                "required": ["upper_bound"]
+            }),
+        );
+        agent_service_with_tools.register_tool(random_tool);
+        let agent_service = Arc::new(agent_service_with_tools);
 
         let handler = Handler::new(agent_service).await?;
         Ok(Self {

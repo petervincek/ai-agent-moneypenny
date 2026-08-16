@@ -1,24 +1,55 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::Result;
 use futures::StreamExt;
 use rig_core::{
-    completion::{AssistantContent, CompletionModel, GetTokenUsage},
+    completion::{AssistantContent, CompletionModel, GetTokenUsage, ToolDefinition},
     message::Message,
     streaming::{StreamedAssistantContent, ToolCallDeltaContent},
 };
 use tracing::debug;
 
-use crate::model::ai::{
-    session_manager::{RigChatSession, SessionManager},
-    session_repo::{SessionId, SessionRepository},
+use crate::{
+    model::ai::{
+        session_manager::{RigChatSession, SessionManager},
+        session_repo::{SessionId, SessionRepository},
+    },
+    tool::tool_service::ToolService,
 };
+
+pub type ToolName = String;
+
+pub struct Tool {
+    pub tool_name: ToolName,
+    pub tool_definition: ToolDefinition,
+    pub tool_service: Box<dyn ToolService>,
+}
+
+impl Tool {
+    pub fn new(
+        tool_name: ToolName,
+        tool_service: Box<dyn ToolService>,
+        description: String,
+        params: serde_json::Value,
+    ) -> Self {
+        Self {
+            tool_name: tool_name.clone(),
+            tool_definition: ToolDefinition {
+                name: tool_name,
+                description,
+                parameters: params,
+            },
+            tool_service,
+        }
+    }
+}
 
 /// `AgentService` represents struct that encapsulates specific LLM model in order to build AI Agent
 /// model is swappable
 pub struct AgentService<C, R: SessionRepository> {
     agent: C, // provider-agnostic chat interface (specific implementation can be: OpenAI, Anthropic, Gemini, Olama ...)
     session_manager: Arc<SessionManager<R>>,
+    tools: HashMap<ToolName, Tool>,
 }
 
 impl<C, R> AgentService<C, R>
@@ -30,7 +61,23 @@ where
         Self {
             agent,
             session_manager,
+            tools: HashMap::new(),
         }
+    }
+
+    pub fn register_tool(&mut self, tool: Tool) -> &Self {
+        self.tools.insert(tool.tool_name.clone(), tool);
+        self
+    }
+
+    pub fn register_tools<T>(&mut self, tools: T) -> &Self
+    where
+        T: IntoIterator<Item = Tool>,
+    {
+        for tool in tools {
+            self.register_tool(tool);
+        }
+        self
     }
 
     /// `send_message` represents standard (non-streaming) multi-turn execution
@@ -49,6 +96,12 @@ where
             .agent
             .completion_request(user_prompt)
             .messages(history)
+            .tools(
+                self.tools
+                    .values()
+                    .map(|tool| tool.tool_definition.clone())
+                    .collect(),
+            )
             .send()
             .await?;
 
@@ -58,6 +111,34 @@ where
             .filter_map(|content| match content {
                 AssistantContent::Text(text) => Some(text.text().to_string()),
                 AssistantContent::Reasoning(reasoning) => Some(reasoning.display_text()),
+                AssistantContent::ToolCall(tool_call) => {
+                    debug!("Received a request to make a tool call");
+                    // TODO: execute the reuqested tool call
+                    let rig_core::message::ToolCall {
+                        id: _,
+                        call_id: _,
+                        function,
+                        signature: _,
+                        additional_params: _,
+                    } = tool_call;
+                    let rig_core::message::ToolFunction {
+                        name: tool_name,
+                        arguments,
+                    } = function;
+                    debug!("Trying to make a call to tool: {tool_name}, with args: {arguments}");
+                    // execute the tool and get back the response
+                    if let Some(tool) = self.tools.get(tool_name) {
+                        let result = tool.tool_service.execute(arguments);
+                        debug!("result from tool: {result:?}");
+                        return match result {
+                            Ok(result) => Some(result),
+                            Err(_error) => None, // TODO: what should be the response to LLM back in case of error from the tool
+                        };
+                    } else {
+                        // TODO: what to do in case there is no such tool to solve the problem
+                        None
+                    }
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()
