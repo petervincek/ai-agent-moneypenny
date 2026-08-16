@@ -100,7 +100,7 @@ where
                         // TODO: improve on this we are hardcoding the Role here
                         spinner_state.lock().unwrap().set_loading(false);
                         let mut chat_panel_state = chat_panel_state.lock().unwrap();
-                        // TODO: this is adding just the last assistence message, not the previous user prompt (this is still missing)
+                        // TODO: this is adding just the last assistant message, not the previous user prompt (this is still missing)
                         chat_panel_state
                             .add_chat_message(ChatMessage::new(Role::Assistant, message));
                     }
