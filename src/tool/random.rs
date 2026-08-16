@@ -7,6 +7,12 @@ use crate::tool::tool_service::ToolService;
 #[derive(Debug, Clone)]
 pub struct Random {}
 
+impl Default for Random {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Random {
     pub fn new() -> Self {
         Self {}

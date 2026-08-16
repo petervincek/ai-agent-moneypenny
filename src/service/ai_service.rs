@@ -130,10 +130,10 @@ where
                     if let Some(tool) = self.tools.get(tool_name) {
                         let result = tool.tool_service.execute(arguments);
                         debug!("result from tool: {result:?}");
-                        return match result {
+                        match result {
                             Ok(result) => Some(result),
                             Err(_error) => None, // TODO: what should be the response to LLM back in case of error from the tool
-                        };
+                        }
                     } else {
                         // TODO: what to do in case there is no such tool to solve the problem
                         None
